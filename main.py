@@ -39,6 +39,7 @@ def emit_entry(payload):
     finally:
         os.close(fd)
     os.replace(staging, destination)
+    os.chmod(destination, 0o644)
 
 
 def run():

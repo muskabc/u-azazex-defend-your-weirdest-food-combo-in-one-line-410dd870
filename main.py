@@ -1,35 +1,36 @@
-"""Write a one-line defense of a weird food combination.
+# Deterministic writer for the one-line food-combo defense entry.
+import os
 
-The program is deterministic: it always writes the same single line
-to /output/entry.txt as UTF-8 text with no trailing newline.
-"""
-
-from pathlib import Path
-
-ENTRY = (
-    "Kimchi on warm peanut butter toast is satay that moved to Seoul: "
-    "crunchy fermented heat and acid slice through the creamy fat, "
-    "so every bite stays bright and alive."
-)
+DEFENSE_LINE = "Kimchi on warm peanut butter toast: cold, crunchy, chili-garlic sour slashes hot, salty cream, so peanut butter never gets to glue your mouth shut."
+TARGET_DIR = "/output"
+TARGET_NAME = "entry.txt"
 
 
-def check_entry(text: str) -> None:
-    if text != text.strip():
-        raise ValueError("entry must not start or end with whitespace")
-    if "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line")
-    if not text.strip():
-        raise ValueError("entry must not be only whitespace")
-    if not 1 <= len(text) <= 199:
-        raise ValueError("entry must be between 1 and 199 characters")
+def to_checked_bytes(raw):
+    data = raw.encode("utf-8")
+    decoded = data.decode("utf-8")
+    if decoded.strip() == "":
+        raise ValueError("blank entry")
+    if len(decoded.splitlines()) != 1:
+        raise ValueError("entry must occupy exactly one line")
+    if decoded[0].isspace() or decoded[-1].isspace():
+        raise ValueError("edge whitespace is not allowed")
+    count = len(decoded)
+    if count < 1 or count > 199:
+        raise ValueError("character count out of range")
+    return data
 
 
-def main() -> None:
-    check_entry(ENTRY)
-    out_dir = Path("/output")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.txt").write_text(ENTRY, encoding="utf-8")
+def emit_entry(payload):
+    os.makedirs(TARGET_DIR, exist_ok=True)
+    destination = os.path.join(TARGET_DIR, TARGET_NAME)
+    with open(destination, "wb") as handle:
+        handle.write(payload)
 
 
-if __name__ == "__main__":
-    main()
+def run():
+    emit_entry(to_checked_bytes(DEFENSE_LINE))
+
+
+if __name__ in ("__main__",):
+    run()

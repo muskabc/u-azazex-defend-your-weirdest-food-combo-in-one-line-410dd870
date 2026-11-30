@@ -7,7 +7,14 @@ TARGET_NAME = "entry.txt"
 
 
 def to_checked_bytes(raw):
+    if "\x00" in raw or "\r" in raw:
+        raise ValueError("control character in entry")
+    for ch in raw:
+        if ord(ch) < 32:
+            raise ValueError("non-printable character in entry")
     data = raw.encode("utf-8")
+    if data.startswith(b"\xef\xbb\xbf"):
+        raise ValueError("byte order mark is not allowed")
     decoded = data.decode("utf-8")
     if decoded.strip() == "":
         raise ValueError("blank entry")
@@ -24,8 +31,14 @@ def to_checked_bytes(raw):
 def emit_entry(payload):
     os.makedirs(TARGET_DIR, exist_ok=True)
     destination = os.path.join(TARGET_DIR, TARGET_NAME)
-    with open(destination, "wb") as handle:
-        handle.write(payload)
+    staging = destination + ".tmp"
+    fd = os.open(staging, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+    try:
+        os.write(fd, payload)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.replace(staging, destination)
 
 
 def run():
